@@ -4,6 +4,10 @@ type Handlers = {
   onNoteOn: (note: number, velocity: number) => void;
   onNoteOff: (note: number) => void;
   onPedal: (down: boolean) => void;
+  /** any other knob, fader or button: control-change number and value 0–127 */
+  onControl?: (cc: number, value: number) => void;
+  /** a program-change button: 0–127 */
+  onProgram?: (program: number) => void;
 };
 
 export type MidiState = { supported: boolean; denied: boolean; inputs: string[] };
@@ -25,9 +29,12 @@ export function useMidi(handlers: Handlers): MidiState {
       const data = e.data;
       if (!data || data.length < 2) return;
       const type = data[0] & 0xf0;
+      if (type === 0xc0) return ref.current.onProgram?.(data[1]);
+      if (data.length < 3) return;
       if (type === 0x90 && data[2] > 0) ref.current.onNoteOn(data[1], data[2]);
       else if (type === 0x80 || type === 0x90) ref.current.onNoteOff(data[1]);
       else if (type === 0xb0 && data[1] === 64) ref.current.onPedal(data[2] >= 64);
+      else if (type === 0xb0 && data[1] < 120) ref.current.onControl?.(data[1], data[2]);
     };
 
     const attach = () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { chordRoot, chordPitchClasses, chordVoicing, diatonicChords, uniqueChords, oneFingerChord } from './keys';
+import { chordRoot, chordPitchClasses, chordVoicing, diatonicChords, uniqueChords, oneFingerChord, arpOrder, noteName } from './keys';
 import { parseKey } from './simplify';
 
 describe('chordRoot', () => {
@@ -46,6 +46,17 @@ describe('chordVoicing', () => {
   it('returns null for something that is not a chord', () => {
     expect(chordVoicing('')).toBeNull();
   });
+  it('follows the octave of the key that triggered it', () => {
+    expect(chordVoicing('C', 48)).toEqual([36, 55, 60, 64]); // C3: home
+    expect(chordVoicing('C', 59)).toEqual([36, 55, 60, 64]);
+    expect(chordVoicing('C', 60)).toEqual([48, 67, 72, 76]); // C4: an octave up
+    expect(chordVoicing('C', 72)).toEqual([60, 79, 84, 88]); // C5: two up
+    expect(chordVoicing('C', 36)).toEqual([24, 43, 48, 52]); // C2: one down
+  });
+  it('stops moving at the ends of the keyboard', () => {
+    expect(chordVoicing('C', 96)).toEqual(chordVoicing('C', 72));
+    expect(chordVoicing('C', 21)).toEqual(chordVoicing('C', 36));
+  });
 });
 
 describe('diatonicChords', () => {
@@ -74,5 +85,23 @@ describe('oneFingerChord', () => {
   });
   it('returns null for a key with no chord on it', () => {
     expect(oneFingerChord(61, chords)).toBeNull();
+  });
+});
+
+describe('arpOrder', () => {
+  it('rolls up from the bass and back down without repeating the ends', () => {
+    expect(arpOrder([36, 55, 60, 64])).toEqual([36, 55, 60, 64, 60, 55]);
+    expect(arpOrder([60, 48, 64])).toEqual([48, 60, 64, 60]);
+  });
+  it('leaves one or two notes as they are', () => {
+    expect(arpOrder([60])).toEqual([60]);
+    expect(arpOrder([64, 60])).toEqual([60, 64]);
+  });
+});
+
+describe('noteName', () => {
+  it('names middle C and its neighbours', () => {
+    expect(noteName(60)).toBe('C4');
+    expect(noteName(58)).toBe('A#3');
   });
 });

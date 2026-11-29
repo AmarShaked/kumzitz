@@ -29,14 +29,27 @@ export function chordPitchClasses(chord: string): number[] | null {
  * MIDI notes for playing a chord with two hands: one bass note (the slash bass if there is
  * one) and the chord in the octave above G3. Keeping every chord inside the same octave
  * picks the inversion for us, so moving between chords moves the hand as little as possible.
+ *
+ * `key` is the key that triggered the chord (one-finger play): the whole voicing moves up or
+ * down by octaves with it, so pressing higher on the keyboard sounds higher.
  */
-export function chordVoicing(chord: string): number[] | null {
+export function chordVoicing(chord: string, key?: number): number[] | null {
   const pcs = chordPitchClasses(chord);
   if (!pcs) return null;
+  const shift = key === undefined ? 0 : voicingShift(key);
   const slash = chord.split('/')[1];
   const bassPc = (slash !== undefined ? chordRoot(slash) : null) ?? pcs[0];
   const upper = pcs.map((pc) => UPPER_LOW + ((pc - UPPER_LOW) % 12 + 12) % 12);
-  return [BASS_LOW + bassPc, ...upper.sort((a, b) => a - b)];
+  return [BASS_LOW + bassPc, ...upper.sort((a, b) => a - b)].map((n) => n + shift);
+}
+
+/**
+ * Octaves to move a one-finger chord by. The octave from C3 is home (the voicing as written);
+ * each octave away moves the chord one octave, down to one below and up to two above, which
+ * keeps the bass out of the mud and the top off the end of the keyboard.
+ */
+export function voicingShift(key: number): number {
+  return Math.max(-1, Math.min(2, Math.floor((key - 48) / 12))) * 12;
 }
 
 /** The six everyday chords of a key, in scale order. */
@@ -65,3 +78,13 @@ export const QWERTY_SEMITONES: Record<string, number> = {
 };
 
 export const clampMidi = (n: number) => Math.max(0, Math.min(127, n));
+
+/** Order to roll a chord in: bass, up through the chord, and back down (without repeating the ends). */
+export function arpOrder(notes: number[]): number[] {
+  const up = [...notes].sort((a, b) => a - b);
+  return up.length < 3 ? up : [...up, ...up.slice(1, -1).reverse()];
+}
+
+const SHARP_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+/** 60 → "C4" */
+export const noteName = (midi: number) => `${SHARP_NAMES[((midi % 12) + 12) % 12]}${Math.floor(midi / 12) - 1}`;
