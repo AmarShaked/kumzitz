@@ -7,9 +7,11 @@ import { useChordTooltip, ChordTooltipOverlay } from '../chords/ChordTooltip';
 import PerformanceMode from '../performance/PerformanceMode';
 import { Button } from '@/components/ui/button';
 import { parseChordPro } from '../../lib/chordpro';
-import { buildChordMapper, KEY_NAMES } from '../../lib/simplify';
+import { buildChordMapper, detectKey, parseKey, KEY_NAMES } from '../../lib/simplify';
+import { findSungKey } from '../../lib/key-finder';
+import { useKeyFinder } from '../key-finder/useKeyFinder';
 import ChordStrip from '../chords/ChordStrip';
-import { Settings } from 'lucide-react';
+import { Mic, MicOff, Settings } from 'lucide-react';
 import { useInstrument, type Instrument } from '@/hooks/useInstrument';
 
 const INSTRUMENTS: { value: Instrument; label: string }[] = [
@@ -44,6 +46,19 @@ export default function SongViewPage() {
     const lines = parseChordPro(song.content);
     return lines.flatMap((l) => l.segments.map((s) => s.chord).filter(Boolean)) as string[];
   }, [song]);
+
+  // key finder: sing the song, and the chords move to the key you sang it in
+  const [keyMessage, setKeyMessage] = useState<string | null>(null);
+  const keyFinder = useKeyFinder((midis) => {
+    const songKey = parseKey(song?.originalKey ?? '') ?? detectKey(allChords);
+    const sung = songKey && findSungKey(midis, songKey);
+    if (!sung) {
+      setKeyMessage('לא שמעתי מספיק, נסו שוב');
+      return;
+    }
+    setTranspose(sung.shift);
+    setKeyMessage(`זוהה סולם ${ltr(sung.key.name)}`);
+  });
 
   useEffect(() => {
     return () => { wakeLock?.release().catch(() => {}); };
@@ -187,7 +202,19 @@ export default function SongViewPage() {
       </div>
 
       <div className="flex items-center gap-2 sm:gap-3 flex-wrap print:hidden">
-        <TransposeControls transpose={transpose} onTransposeChange={setTranspose} originalKey={song.originalKey} />
+        <TransposeControls transpose={transpose} onTransposeChange={(t) => { setTranspose(t); setKeyMessage(null); }} originalKey={song.originalKey} />
+        {keyFinder.isListening ? (
+          <Button variant="destructive" size="sm" className="gap-1" onClick={keyFinder.stop}>
+            <MicOff className="h-4 w-4" />
+            עצור ({Math.round(keyFinder.progress * 100)}%)
+          </Button>
+        ) : (
+          <Button variant="secondary" size="sm" className="gap-1" disabled={allChords.length === 0}
+            onClick={() => { setKeyMessage(null); keyFinder.start(); }}>
+            <Mic className="h-4 w-4" />
+            מצא סולם
+          </Button>
+        )}
         <Button variant={three ? 'default' : 'secondary'} size="sm" aria-pressed={three} onClick={() => setThree(!three)}>
           <span dir="ltr">1·4·5</span>
         </Button>
@@ -265,6 +292,12 @@ export default function SongViewPage() {
           )}
         </div>
       </div>
+
+      {(keyFinder.isListening || keyFinder.error || keyMessage) && (
+        <p className="text-sm text-muted-foreground print:hidden" role="status">
+          {keyFinder.isListening ? 'שירו את השיר…' : keyFinder.error ?? keyMessage}
+        </p>
+      )}
 
       <ChordStrip
         chords={three && mapper.three.length
