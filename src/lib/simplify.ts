@@ -42,7 +42,7 @@ function diatonic(t: Triad, tonic: number, mode: 'major' | 'minor'): boolean {
   return table[deg] === t.q;
 }
 
-function keyOf(tonic: number, mode: 'major' | 'minor'): SongKey {
+export function keyOf(tonic: number, mode: 'major' | 'minor'): SongKey {
   const k = { tonic, mode, name: '' } as SongKey;
   k.name = triadName({ root: tonic, q: mode === 'major' ? 'maj' : 'min' }, usesFlats(k));
   return k;
