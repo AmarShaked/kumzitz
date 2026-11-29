@@ -226,6 +226,9 @@ export default function SongViewPage() {
         )}
         <Button variant="secondary" size="sm" className="hidden sm:inline-flex" onClick={handlePrint}>הדפסה</Button>
         <Button variant="secondary" size="sm" onClick={() => setPerformanceMode(true)}>מצב הופעה</Button>
+        <Button variant="secondary" size="sm" asChild>
+          <Link to={`/keys?${new URLSearchParams({ song: song.id, chords: shownChords.join(',') })}`}>קלידים</Link>
+        </Button>
 
         <div className="relative" ref={settingsRef}>
           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setSettingsOpen(!settingsOpen)}>

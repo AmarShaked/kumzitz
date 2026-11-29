@@ -6,6 +6,7 @@ import AddSongPage from './features/songs/AddSongPage';
 import EditorPage from './features/editor/EditorPage';
 import TunerPage from './features/tuner/TunerPage';
 import ChordFinderPage from './features/chord-finder/ChordFinderPage';
+import KeysPage from './features/keys/KeysPage';
 
 export default function App() {
   return (
@@ -18,6 +19,7 @@ export default function App() {
         <Route path="/new" element={<EditorPage />} />
         <Route path="/tuner" element={<TunerPage />} />
         <Route path="/chord-finder" element={<ChordFinderPage />} />
+        <Route path="/keys" element={<KeysPage />} />
       </Route>
     </Routes>
   );

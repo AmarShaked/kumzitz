@@ -16,6 +16,9 @@ export default function Layout() {
           <Link to="/tuner" className="text-xs sm:text-sm text-muted-foreground hover:text-foreground">
             כיוון גיטרה
           </Link>
+          <Link to="/keys" className="text-xs sm:text-sm text-muted-foreground hover:text-foreground">
+            קלידים
+          </Link>
           <Link to="/chord-finder" className="text-xs sm:text-sm text-muted-foreground hover:text-foreground">
             זיהוי אקורד<sup className="text-[10px] ml-0.5 opacity-60">β</sup>
           </Link>
